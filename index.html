@@ -6334,5 +6334,28 @@ html body :is(input,select,textarea)::placeholder{letter-spacing:0}`;
 
 </script>
 <!-- STEC-BAR END -->
+<script>
+/* v1.9.1 관리자 전화번호 — 로그인한(승인·사용 중) 계정에만 서버(stso_phones)에서 받아 뒷자리까지 보여 줍니다. 공개 파일에는 번호를 두지 않습니다. */
+(function () {
+  let done = false, busy = false;
+  async function tryLoad() {
+    if (done || busy) return;
+    const A = window.STSO_AUTH; if (!A || !A.client || !A.profile) return;
+    busy = true;
+    try {
+      const { data, error } = await A.client.rpc("stso_phones");
+      if (error || !data || typeof data !== "object") return;
+      let n = 0; const fix = (o, f, k) => { const v = data[k]; if (o && v && typeof o[f] === "string" && o[f].endsWith("????") && o[f].slice(0, -4) === v.slice(0, -4)) { o[f] = v; n++; } };
+      (DATA.sites || []).forEach(s => ["mtel", "stel", "tel"].forEach(f => fix(s, f, `s:${s.id}:${f}`)));
+      (DATA.branches || []).forEach(b => fix(b, "tel", `b:${b.key}:tel`));
+      Object.keys(DATA.heads || {}).forEach(k => fix(DATA.heads[k], "tel", `h:${k}:tel`));
+      done = true;
+      if (n) { try { renderBranches(); renderList(); } catch (e) {} }
+    } catch (e) { } finally { busy = false; }
+  }
+  const iv = setInterval(() => { if (done) clearInterval(iv); else tryLoad(); }, 1500);
+  tryLoad();
+})();
+</script>
 </body>
 </html>
